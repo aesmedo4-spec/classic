@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>محاكي الكلاسيك كنترول</title>
+<style>
+:root{
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#0c141d;--surface:#14202d;--s2:#1b2b3c;--line:#2a3d52;--ink:#e6edf5;--muted:#93a7bc;
+  --green:#2fd08a;--red:#ff5a5f;--grey:#5d6e80;--accent:#4c9aff;--accent-ink:#04152b;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Tajawal","Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;line-height:1.7}
+header{padding:16px 16px 8px;max-width:720px;margin:0 auto}
+h1{margin:0;font-size:1.35rem;font-weight:800}
+header p{margin:0;color:var(--muted);font-size:.92rem}
+main{max-width:720px;margin:0 auto;padding:6px 14px 40px}
+.picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pick{font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;min-height:80px;background:var(--surface);color:var(--muted);border:2px solid var(--line);border-radius:14px;cursor:pointer}
+.pick svg{width:28px;height:28px}
+.pick b{font-size:.9rem;font-weight:800;line-height:1.3;text-align:center}
+.pick[aria-pressed="true"]{color:var(--ink);border-color:var(--accent);background:var(--s2)}
+.pick[aria-pressed="true"] svg{color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+h2{margin:0 0 2px;font-size:1.15rem;font-weight:800}
+.en{color:var(--muted);font-size:.88rem;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.stage{background:#0a1118;border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:8px 4px}
+svg.sim{display:block;width:100%;max-width:440px;margin:0 auto;height:auto}
+svg text{fill:var(--ink);font-family:"Tajawal","Segoe UI",Tahoma,sans-serif;direction:ltr}
+.t{font-size:13px;font-weight:700;text-anchor:middle}
+.cap{font-size:11px;fill:var(--muted)!important;text-anchor:middle}
+.ar{direction:rtl!important}
+.w,.pad,.blade{stroke:var(--c,var(--grey));stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;fill:none;transition:stroke .25s}
+.blade{transform:rotate(-26deg);transition:transform .4s,stroke .25s}
+.no{--c:var(--grey)}.nc{--c:var(--green)}.pw{--c:var(--green)}.cw{--c:var(--grey)}
+.on .no{--c:var(--green)}.on .nc{--c:var(--grey)}.on .cw{--c:var(--red)}
+.nc .blade{transform:none}
+.on .no .blade{transform:none}.on .nc .blade{transform:rotate(-26deg)}
+.mv{transition:transform .4s}.on .mv{transform:translateY(17px)}
+.link{stroke:var(--grey);stroke-width:2;stroke-dasharray:4 3;fill:none}
+.arm{fill:#40556b;stroke:#6b8299;stroke-width:1.5}
+.core{fill:#2a3b4e;stroke:#4a6178;stroke-width:1.5}
+.coil{fill:var(--s2);stroke:var(--grey);stroke-width:2;transition:fill .3s,stroke .3s}
+.on .coil{fill:#5a1d22;stroke:var(--red)}
+.flux{fill:none;stroke:var(--red);stroke-width:2.5;stroke-dasharray:5 4;opacity:0;transition:opacity .3s}
+.on .flux{opacity:1;animation:fl 1s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-18}}
+.lamp{fill:#26323f;stroke:var(--grey);stroke-width:2;transition:fill .25s}
+.on .lamp{fill:var(--red);stroke:var(--red);filter:drop-shadow(0 0 8px var(--red))}
+.tb{transform:rotate(-26.6deg)}.done .tb{transform:rotate(26.6deg)}
+.p16{--c:var(--green)}.p18{--c:var(--grey)}.done .p16{--c:var(--grey)}.done .p18{--c:var(--green)}.com{--c:var(--green)}
+.disp{font:700 30px "Courier New",monospace;fill:var(--muted);text-anchor:middle}
+.on .disp{fill:var(--red)}.done .disp{fill:var(--green)}
+.ctl{display:flex;flex-direction:column;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 14px;min-height:50px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+button.red{background:var(--red);color:#2a0507}
+button.ghost{background:var(--s2);color:var(--ink);border:1px solid var(--line)}
+button[aria-pressed="true"]{background:var(--red);color:#2a0507}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.sl{display:flex;align-items:center;gap:10px;font-weight:700}
+.sl input{flex:1;accent-color:var(--accent);height:32px}
+.sl input:disabled{opacity:.5}
+.st{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.st li{display:flex;align-items:center;gap:10px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--grey)}
+.dot.g{background:var(--green)}.dot.r{background:var(--red)}
+.st b{margin-inline-start:auto;font-weight:800}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-top:10px}
+.lg span{display:inline-flex;align-items:center;gap:6px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--bg);border-radius:12px;margin-bottom:12px}
+.tab{background:transparent;color:var(--muted);font-weight:700}
+.tab[aria-selected="true"]{background:var(--s2);color:var(--ink)}
+h3{font-size:1rem;font-weight:800;margin:18px 0 8px}h3:first-child{margin-top:0}
+h4{font-size:.92rem;font-weight:700;color:var(--muted);margin:14px 0 2px}
+.desc{margin:0;padding:12px 14px;background:var(--s2);border-radius:10px;border-inline-start:4px solid var(--accent)}
+.pin{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.pin:last-child{border-bottom:0}.pin p{margin:0;flex:1}
+.code{flex:none;min-width:5.6em;text-align:center;direction:ltr;unicode-bidi:isolate;font-weight:800;font-size:.92rem;padding:2px 8px;border-radius:8px;background:var(--s2);border:1px solid var(--line)}
+.tag{display:inline-block;font-size:.76rem;font-weight:800;padding:0 8px;border-radius:99px;margin-inline-start:6px;background:var(--s2)}
+.NO{color:var(--accent)}.NC{color:#ffb35c}.COM{color:var(--muted)}
+.mode{display:inline-block;font-weight:800;font-size:.8rem;padding:0 10px;border-radius:99px;background:var(--accent);color:var(--accent-ink);margin-inline-start:6px;direction:ltr;unicode-bidi:isolate}
+.note{padding:11px 13px;border:1px solid var(--line);border-radius:10px;margin:0 0 6px}
+.bad{color:var(--red);font-weight:700}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:340px}
+th,td{padding:8px 10px;text-align:start;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}th{background:var(--bg);font-size:.86rem;color:var(--muted)}
+td:first-child{font-weight:800;direction:ltr;unicode-bidi:isolate;text-align:right;white-space:nowrap}
+.r{display:inline-block;padding:0 10px;border-radius:8px;font-weight:700;font-size:.9rem}
+.r.y{background:#123a2a;color:var(--green)}.r.n{background:#26323f;color:var(--muted)}
+.safe{margin-top:14px;padding:10px 12px;border-radius:10px;background:#3b1a1c;color:#ff9a9d;font-weight:700;font-size:.9rem}
+.secs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:720px;margin:0 auto;padding:0 14px 10px}
+.secs button{background:var(--surface);color:var(--muted);border:1px solid var(--line);font-size:.82rem;min-height:52px;line-height:1.25;padding:6px 4px}
+.secs small{display:block;font-size:.66rem;opacity:.8;direction:ltr}
+.secs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.grn{background:var(--green);color:#04210f}
+.hint{margin:0;color:var(--muted);font-size:.84rem}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--s2);border-inline-start:4px solid var(--accent)}
+.msg.w{background:#3b2a12;border-color:#ffb35c;color:#ffd9a3;font-weight:700}
+.msg[hidden]{display:none}
+[data-n].lv{--c:var(--red)}
+.ct .blade{transform:rotate(-26deg)}.ct.c .blade{transform:none}
+.lp{fill:#26323f;stroke:var(--grey);stroke-width:2;transition:fill .2s}
+.lpg.on{fill:var(--green);stroke:var(--green);filter:drop-shadow(0 0 8px var(--green))}
+.lpr.on{fill:var(--red);stroke:var(--red);filter:drop-shadow(0 0 8px var(--red))}
+.cg.on{fill:#5a1d22;stroke:var(--red)}
+.mc{fill:var(--s2);stroke:var(--grey);stroke-width:2.5}
+.rot path{stroke:var(--muted);stroke-width:4;stroke-linecap:round;fill:none}
+.run .mc,.run .rot path{stroke:var(--green)}
+.run .rot{animation:spin 1s linear infinite}.rv.run .rot{animation-direction:reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dsp{font:700 15px "Courier New",monospace;fill:var(--muted);text-anchor:middle}.dsp.on{fill:var(--red)}.dsp.dn{fill:var(--green)}
+.calc{padding:12px;display:grid;gap:10px}
+.f{display:grid;gap:4px}.f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f label{font-weight:700;font-size:.88rem;color:var(--muted)}
+input[type=number],select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:46px;width:100%}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.rc.hi{border-color:var(--accent)}.rc.wide{grid-column:1/-1}
+.rc small{display:block;color:var(--muted);font-size:.8rem;line-height:1.5}
+.rc b{font-size:1.35rem;font-weight:800;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.rc .ln{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.rc .ln span{font-size:.85rem}.rc .ln b{font-size:1rem}
+.vb{fill:var(--s2);stroke:var(--grey);stroke-width:2}
+.tm{fill:#0a1118;stroke:var(--ink);stroke-width:2}
+.sw{cursor:pointer;--c:var(--grey)}.sw.c{--c:var(--green)}.sw .blade{transform:rotate(-22deg)}.sw.c .blade{transform:none}
+.wrn{margin:0;padding:10px 12px;border-radius:10px;background:#3b1517;border:1px solid var(--red);color:#ffb3b5;font-weight:700}
+.calc h4{margin:4px 0 0}
+.fl{display:flex;flex-wrap:wrap;gap:6px}
+.fl button{padding:6px 14px;min-height:40px;font-size:.9rem;background:var(--s2);color:var(--ink);border:1px solid var(--line)}
+.fl button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.fb{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.fb h3{margin:10px 0 4px}.fb h3:first-child{margin-top:0}.fb ul{margin:0;padding-inline-start:20px}
+input[type=search]{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:46px;width:100%}
+.sg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.sc svg{width:80px;height:80px;display:block;margin:0 auto}
+.sc b{display:block;font-size:.9rem;line-height:1.35}.sc small{display:block;color:var(--muted);direction:ltr;font-size:.78rem}
+.cd{display:inline-block;margin-top:4px;padding:0 10px;border-radius:99px;background:var(--s2);border:1px solid var(--line);font-weight:800;font-size:.85rem;direction:ltr;unicode-bidi:isolate}
+.sy{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sy text{fill:var(--muted);stroke:none;font-size:9px;text-anchor:middle}
+.cv{display:block;width:100%;max-width:400px;margin:0 auto;touch-action:none;background:#0a1118;border-radius:10px;-webkit-user-select:none;user-select:none}
+.bx{fill:var(--s2);stroke:var(--line);stroke-width:1.5}.bx.on{fill:#4a1a1f;stroke:var(--red)}
+.dl{fill:var(--s2);stroke:var(--grey);cursor:pointer}
+.tbx{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.tbx button{min-height:42px;font-size:.85rem;padding:6px 8px;background:var(--s2);color:var(--ink);border:1px solid var(--line)}
+.tbx button:disabled{opacity:.45}
+.sbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.sbar button{font-size:.82rem;padding:8px 4px}
+.msg.e{background:#3b1517;border-color:var(--red);color:#ffb3b5;font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>محاكي الكلاسيك كنترول</h1><p>اختر القطعة وجرّب المحاكاة ثم راجع الأطراف وطريقة الفحص</p></header>
+<nav class="secs" id="secs"><button type="button" data-s="p">مكونات الكنترول<small>Components</small></button><button type="button" data-s="c">الدوائر التفاعلية<small>Control Circuits</small></button><button type="button" data-s="k">الحاسبات الهندسية<small>Calculators</small></button><button type="button" data-s="v">الإنفيرتر<small>VFD / Inverter</small></button><button type="button" data-s="y">قاموس الرموز<small>Electrical Symbols</small></button><button type="button" data-s="b">مختبر الدوائر<small>Circuit Sandbox</small></button></nav>
+<main>
+  <div class="picker" id="picker" role="group" aria-label="اختيار القطعة"></div>
+  <section class="card"><h2 id="nm"></h2><span class="en" id="en"></span>
+    <div class="stage" id="stage"></div>
+    <div class="ctl" id="ctl"></div>
+    <ul class="st" id="st" aria-live="polite"></ul>
+    <div class="msg" id="msg" hidden></div>
+    <div class="lg"><span><i class="dot g"></i>موصّل</span><span><i class="dot r"></i>تغذية / عطل</span><span><i class="dot"></i>مفصول</span></div>
+  </section>
+  <section class="card" id="infoCard">
+    <div class="tabs" role="tablist"><button class="tab" role="tab" id="tb" data-t="b">للمبتدئين</button><button class="tab" role="tab" id="tt" data-t="t">للفنيين</button></div>
+    <div id="info" role="tabpanel"></div>
+  </section>
+</main>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var IC={
+contactor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="7" rx="1.5"/><path d="M8 9.5v4M16 9.5v4M8 21v-3M16 21v-3M6.5 14.5l5.5 3.2"/></svg>',
+overload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l7.5 3v5.5c0 5-3.2 8.6-7.5 10.5-4.3-1.9-7.5-5.5-7.5-10.5V5.5z"/><path d="M7.5 13l2.2-4 2.6 6 2-4 2 2"/></svg>',
+timer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="8"/><path d="M12 9v4.5l3 1.8M9.5 2.5h5"/></svg>'};
+var P=[
+{id:'contactor',name:'الكونتاكتور',en:'Contactor',
+ desc:'مفتاح كهرومغناطيسي يُستخدم للتحكم في توصيل وفصل الأحمال الكهربائية ذات التيار العالي (مثل المحركات والسخانات) عن بُعد، باستخدام إشارة تحكم ذات تيار منخفض.',
+ pins:[{h:'أطراف البوبينة',i:[['A1 · A2','تعمل بجهد تحكم مثل 24V DC أو 220V AC أو 380V AC.']]},
+  {h:'نقاط الباور الرئيسية',i:[['L1 – T1 (1-2)','الفاز الأولى.','NO'],['L2 – T2 (3-4)','الفاز الثانية.','NO'],['L3 – T3 (5-6)','الفاز الثالثة.','NO']]},
+  {h:'نقاط التحكم المساعدة',i:[['13 – 14','للتعويض (Latching).','NO'],['21 – 22','للإنترلوك (Interlock) أو لمبات الإيقاف.','NC']]}],
+ tests:[{t:'note',h:'فحص البوبينة',m:'Ω',x:'على وضع المقاومة بين <b class="ltr">A1</b> و <b class="ltr">A2</b> يعطي قراءة مقاومة.',w:'إذا أعطى OL فالملف محترق.'},
+  {t:'table',h:'فحص النقاط',m:'بازر',c:['الكونتاكتور مفصول','ضغط يدوي على القلب'],r:[['13-14',0,1],['نقاط الباور',0,1],['21-22',1,0]]}]},
+{id:'overload',name:'الأوفرلود الحراري',en:'Thermal Overload Relay',
+ desc:'جهاز حماية يُركب أسفل الكونتاكتور لحماية المحرك الكهربائي من التلف نتيجة ارتفاع شدة التيار (الحمل الزائد) أو سقوط أحد الفازات (Phase Loss)، ولا يحمي من القصر (Short Circuit).',
+ pins:[{h:'نقاط الباور',i:[['1-2 · 3-4 · 5-6','تدخل في أطراف خروج الكونتاكتور T1 وT2 وT3.']]},
+  {h:'نقاط التحكم المساعدة',i:[['95 – 96','توصل بالتوالي في دائرة الكنترول لفصل الكونتاكتور عند الحمل الزائد.','NC'],['97 – 98','لتشغيل لمبة بيان عطل أو سرينة.','NO']]}],
+ tests:[{t:'note',h:'فحص دائرة الباور',m:'بازر',x:'كل فازة (<b class="ltr">1-2</b> و <b class="ltr">3-4</b> و <b class="ltr">5-6</b>) تعطي توصيلًا كاملًا (جرس).'},
+  {t:'table',h:'فحص نقاط الكنترول',m:'بازر',c:['الحالة الطبيعية','ضغط زر الاختبار (Test)'],r:[['95-96',1,0],['97-98',0,1]],n:'النقطة 97-98 عكس 95-96 تمامًا.'}]},
+{id:'timer',name:'التايمر الإلكتروني',en:'On-Delay Timer',
+ desc:'مؤقت زمني يُستخدم لتأخير تشغيل أو إيقاف جزء معين في دائرة الكنترول بعد مرور زمن محدد يتم ضبطه يدويًا (مثل الانتقال من ستار إلى دلتا).',
+ pins:[{h:'أطراف التغذية',i:[['A1 · A2','تأخذ الكهرباء لبدء العد التنازلي.']]},
+  {h:'نقاط التلامس',i:[['15','النقطة المشتركة (Common).','COM'],['16','تفصل بعد انتهاء الوقت.','NC'],['18','تغلق وتوصل التيار بعد انتهاء الوقت.','NO']]}],
+ tests:[{t:'table',h:'فحص التلامس',m:'بازر',c:['قبل توصيل الكهرباء','بعد جهد A1-A2 وانتهاء الوقت'],r:[['15-16',1,0],['15-18',0,1]],n:'بعد انتهاء الوقت ينعكس الوضع: يفصل الجرس بين 15-16 وينتقل التوصيل إلى 15-18.'}]}
+];
+var L={NO:'NO مفتوحة طبيعيًا',NC:'NC مغلقة طبيعيًا',COM:'COM مشتركة'};
+
+/* ---------- SVG pieces ---------- */
+function pole(c,x,a,b){return '<g class="'+c+'"><path class="w" d="M'+x+' 8V40"/><path class="pad" d="M'+(x-7)+' 40H'+(x+7)+'"/><path class="w" d="M'+x+' 78V118"/><g transform="translate('+x+',78)"><line class="blade" y2="-38"/></g></g><text class="t" x="'+x+'" y="2">'+a+'</text><text class="t" x="'+x+'" y="134">'+b+'</text>'}
+function heater(x,a,b){return '<g class="pw"><path class="w" d="M'+x+' 8V38l8 5-16 10 16 10-16 10 8 5V118"/></g><text class="t" x="'+x+'" y="2">'+a+'</text><text class="t" x="'+x+'" y="134">'+b+'</text>'}
+var SVG={
+contactor:'<svg class="sim" id="svg" viewBox="0 0 340 336" role="img" aria-label="مخطط الكونتاكتور">'+
+ '<text class="cap ar" x="95" y="10">نقاط الباور NO</text><text class="cap" x="240" y="10">NO</text><text class="cap" x="295" y="10">NC</text>'+
+ '<g transform="translate(0,26)">'+pole('no',40,'1','2')+pole('no',95,'3','4')+pole('no',150,'5','6')+pole('no',240,'13','14')+pole('nc',295,'21','22')+
+ '<g class="mv"><path class="link" d="M25 94H315M195 94V150"/><rect class="arm" x="40" y="150" width="290" height="22" rx="3"/><text class="t ar" x="185" y="165" style="font-size:11px">القلب المتحرك</text></g>'+
+ '<rect class="core" x="40" y="189" width="290" height="60" rx="3"/><path class="flux" d="M80 245C35 225 35 205 80 190M290 245C335 225 335 205 290 190"/>'+
+ '<rect class="coil" x="145" y="197" width="80" height="44" rx="6"/><text class="t ar" x="185" y="224">البوبينة</text><text class="cap ar" x="92" y="224">القلب الثابت</text>'+
+ '<g class="cw"><path class="w" d="M165 241V285M205 241V285"/></g><text class="t" x="165" y="302">A1</text><text class="t" x="205" y="302">A2</text></g></svg>',
+overload:'<svg class="sim" id="svg" viewBox="0 0 340 250" role="img" aria-label="مخطط الأوفرلود الحراري">'+
+ '<g transform="translate(0,20)">'+heater(40,'1','2')+heater(95,'3','4')+heater(150,'5','6')+pole('nc',235,'95','96')+pole('no',295,'97','98')+
+ '<g class="no"><path class="w" d="M295 142V170"/></g><circle class="lamp" cx="295" cy="186" r="14"/>'+
+ '<text class="cap ar" x="95" y="156">دائرة الباور</text><text class="cap ar" x="235" y="156">حماية NC</text><text class="cap ar" x="295" y="216">لمبة العطل</text></g></svg>',
+timer:'<svg class="sim" id="svg" viewBox="0 0 340 270" role="img" aria-label="مخطط التايمر الإلكتروني">'+
+ '<g class="cw"><path class="w" d="M60 18V44M130 18V44"/></g><text class="t" x="60" y="12">A1</text><text class="t" x="130" y="12">A2</text>'+
+ '<rect class="coil" x="20" y="44" width="150" height="130" rx="10"/><rect x="38" y="62" width="114" height="56" rx="6" fill="#0a121b" stroke="#2a3d52"/>'+
+ '<text class="disp" id="disp" x="95" y="100">5.0</text><text class="cap ar" x="95" y="145">تايمر تأخير تشغيل</text>'+
+ '<g class="p16"><path class="w" d="M220 110V74"/><path class="pad" d="M213 110H227"/></g><g class="p18"><path class="w" d="M280 110V74"/><path class="pad" d="M273 110H287"/></g>'+
+ '<g class="com"><path class="w" d="M250 170V232"/><g transform="translate(250,170)"><line class="blade tb" y2="-67"/></g></g>'+
+ '<text class="t" x="220" y="66">16</text><text class="t" x="280" y="66">18</text><text class="t" x="250" y="250">15</text>'+
+ '<text class="cap ar" x="220" y="48">NC</text><text class="cap ar" x="280" y="48">NO</text></svg>'
+};
+
+/* ---------- Simulation logic ---------- */
+var sec='p',cur=0,tab='b',S={on:false,set:5,left:5,done:false,t0:0,id:0};
+function chips(a){$('st').innerHTML=a.map(function(x){return '<li><i class="dot '+x[2]+'"></i>'+x[0]+'<b>'+x[1]+'</b></li>'}).join('')}
+function upd(){
+  var id=LS()[cur].id,s=$('svg'),o=S.on;
+  s.classList.toggle('on',o);
+  if(id==='contactor'){
+    $('pw').setAttribute('aria-pressed',o);
+    $('pw').textContent=o?'فصل الجهد عن البوبينة (A1-A2)':'توصيل الجهد على البوبينة (A1-A2)';
+    chips([['البوبينة A1-A2',o?'مغذّاة':'بدون جهد',o?'r':''],['نقاط الباور 1-2 · 3-4 · 5-6',o?'مغلقة':'مفتوحة',o?'g':''],['13-14 (NO)',o?'مغلقة':'مفتوحة',o?'g':''],['21-22 (NC)',o?'مفتوحة':'مغلقة',o?'':'g']]);
+  }else if(id==='overload'){
+    chips([['حالة الحماية',o?'فصل (Trip)':'طبيعي',o?'r':'g'],['الباور 1-2 · 3-4 · 5-6','موصّلة','g'],['95-96 (NC)',o?'مفتوحة':'مغلقة',o?'':'g'],['97-98 (NO)',o?'مغلقة':'مفتوحة',o?'g':''],['لمبة العطل',o?'مضيئة':'مطفأة',o?'r':'']]);
+  }else{
+    var d=S.done;
+    s.classList.toggle('done',d);
+    $('disp').textContent=S.left.toFixed(1);
+    $('pw').setAttribute('aria-pressed',o);
+    $('pw').textContent=o?'فصل الكهرباء (A1-A2)':'توصيل الكهرباء (A1-A2)';
+    $('sl').disabled=o;$('sv').textContent=S.set+' ث';
+    chips([['التغذية A1-A2',o?'مغذّى':'مفصولة',o?'r':''],['الزمن المتبقي',S.left.toFixed(1)+' ث',d?'g':(o?'r':'')],['15-16 (NC)',d?'مفتوح':'موصّل',d?'':'g'],['15-18 (NO)',d?'موصّل':'مفتوح',d?'g':'']]);
+  }
+}
+function stop(){clearInterval(S.id);S.id=0}
+function tick(){S.left=Math.max(0,S.set-(performance.now()-S.t0)/1000);if(S.left<=0){S.done=true;stop()}upd()}
+function build(){
+  clearInterval(CSI);stop();S.on=false;S.done=false;S.left=S.set;
+  document.querySelector('.lg').style.display=(sec==='p'||sec==='c')?'':'none';
+  var p=LS()[cur],id=p.id;
+  $('nm').textContent=p.name;$('en').textContent=p.en;
+  $('infoCard').style.display=(sec==='v'||sec==='y'||sec==='b')?'none':'';
+  if(sec==='v'){buildV(p);return}
+  if(sec==='y'){buildY(p);return}
+  if(sec==='b'){buildB(p);return}
+  if(sec==='c'){buildC(p);return}
+  if(sec==='k'){buildK(p);return}
+  $('msg').hidden=true;
+  $('stage').innerHTML=SVG[id];
+  if(id==='contactor'){$('ctl').innerHTML='<button id="pw" type="button" aria-pressed="false"></button>';
+    $('pw').onclick=function(){S.on=!S.on;upd()}}
+  else if(id==='overload'){$('ctl').innerHTML='<div class="row2"><button id="tr" type="button" class="red">اختبار العطل / زيادة حمل (Test Trip)</button><button id="rs" type="button" class="ghost">إعادة ضبط (Reset)</button></div>';
+    $('tr').onclick=function(){S.on=true;upd()};$('rs').onclick=function(){S.on=false;upd()}}
+  else{$('ctl').innerHTML='<label class="sl">الوقت<input id="sl" type="range" min="1" max="10" step="1" value="'+S.set+'"><span id="sv"></span></label><button id="pw" type="button" aria-pressed="false"></button>';
+    $('sl').oninput=function(){S.set=+this.value;S.left=S.set;upd()};
+    $('pw').onclick=function(){
+      if(S.on){stop();S.on=false;S.done=false;S.left=S.set}
+      else{S.on=true;S.done=false;S.left=S.set;S.t0=performance.now();S.id=setInterval(tick,100)}
+      upd()}}
+  upd();
+  Array.prototype.forEach.call($('picker').children,function(b,i){b.setAttribute('aria-pressed',i===cur)});
+  info();
+}
+
+/* ---------- Info tabs ---------- */
+function res(v){return v?'<span class="r y">يعطي صوتًا</span>':'<span class="r n">لا صوت</span>'}
+function info(){
+  var p=LS()[cur],h='';
+  $('tb').setAttribute('aria-selected',tab==='b');$('tt').setAttribute('aria-selected',tab==='t');
+  if(sec!=='p'){h=infoC(p)}else if(tab==='b'){
+    h='<p class="desc">'+p.desc+'</p><h3 style="margin-top:18px">أرقام الأطراف</h3>';
+    p.pins.forEach(function(g){h+='<h4>'+g.h+'</h4>';g.i.forEach(function(i){h+='<div class="pin"><span class="code">'+i[0]+'</span><p>'+i[1]+(i[2]?'<span class="tag '+i[2]+'">'+L[i[2]]+'</span>':'')+'</p></div>'})});
+  }else{
+    p.tests.forEach(function(t){
+      h+='<h3>'+t.h+'<span class="mode">'+t.m+'</span></h3>';
+      if(t.t==='note'){h+='<p class="note">'+t.x+'</p>'+(t.w?'<p class="note bad">'+t.w+'</p>':'')}
+      else{h+='<div class="tw"><table><thead><tr><th>النقطة</th><th>'+t.c[0]+'</th><th>'+t.c[1]+'</th></tr></thead><tbody>';
+        t.r.forEach(function(r){h+='<tr><td>'+r[0]+'</td><td>'+res(r[1])+'</td><td>'+res(r[2])+'</td></tr>'});
+        h+='</tbody></table></div>'+(t.n?'<p class="note" style="margin-top:8px">'+t.n+'</p>':'')}
+    });
+    h+='<p class="safe">افصل الكهرباء عن اللوحة قبل الفحص بالآفوميتر على وضع المقاومة أو البازر.</p>';
+  }
+  $('info').innerHTML=h;
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){tab=b.getAttribute('data-t');info()}});
+/* ---------- Control circuits ---------- */
+var C=[
+{id:'start',name:'دائرة تشغيل وإيقاف محرك',en:'Start / Stop Latching Circuit',
+ desc:'فكرة “اللاتش” (Latching) أو التعويض الذاتي: نستخدم نقطة مفتوحة (13-14) من الكونتاكتور بالتوازي مع زر التشغيل اللحظي (Push Button) لضمان استمرار عمل المحرك بعد رفع الإصبع عن الزر.',
+ key:[['Stop (NC)','زر الإيقاف الأحمر مغلق طبيعيًا، وضغطه يقطع المسار.'],['Start (NO)','زر التشغيل الأخضر مفتوح طبيعيًا ويغلق لحظيًا أثناء الضغط فقط.'],['K1 13-14','نقطة التعويض بالتوازي مع Start لتُبقي البوبينة تعمل.'],['95-96','نقطة الأوفرلود المغلقة بالتوالي، وتفتح عند الحمل الزائد.'],['97-98','نقطة الأوفرلود المفتوحة التي تضيء لمبة العطل.']],
+ faults:[['عطل شائع: المحرك يعمل طالما تضغط على Start ويفصل بمجرد رفع يدك','السبب: تلف النقطة المساعدة (13-14) أو انقطاع السلك المتصل بها.'],['عطل شائع: الدائرة لا تستجيب نهائيًا','افحص بالآفوميتر جهد الخرج بعد نقطة الأوفرلود (96) وبعد زر الإيقاف (Stop).']]},
+{id:'rev',name:'دائرة عكس حركة محرك 3 فاز',en:'Forward / Reverse Control',
+ desc:'لعكس دوران محرك ثلاثي الأوجه، نقوم بتبديل فازتين في دائرة الباور باستخدام كونتاكتورين (K1 و K2)، ونستخدم “الإنترلوك” (نقطة مغلقة من كل كونتاكتور في مسار الآخر) لمنع عملهما معًا في نفس اللحظة.',
+ key:[['K1 · K2','كونتاكتور الاتجاه يمين (FWD) وكونتاكتور الاتجاه يسار (REV).'],['K1 13-14','نقطة تعويض لاتجاه اليمين.'],['K2 13-14','نقطة تعويض لاتجاه اليسار.'],['K2 21-22','إنترلوك كهربي: نقطة مغلقة من K2 في مسار بوبينة K1.'],['K1 21-22','إنترلوك كهربي: نقطة مغلقة من K1 في مسار بوبينة K2.']],
+ faults:[['تحذير فني','لا تعتمد على الإنترلوك الكهربي (21-22) وحده في الأحمال الكبيرة، بل استخدم دائمًا الإنترلوك الميكانيكي (Mechanical Interlock) بين الكونتاكتورين.',1],['عطل شائع: أحد الاتجاهين يعمل والآخر لا يعمل','افحص النقطة المغلقة (21-22) في الكونتاكتور المقابل، فقد تكون عالقة في وضع الفتح.']]}
+],CS={},calc=function(){};
+IC.start='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l6 4-6 4z"/></svg>';
+IC.rev='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3-3M20 16H5l3 3"/></svg>';
+function LS(){return {p:P,c:C,k:K,v:V,y:Y,b:B}[sec]}
+function wr(n,d){return '<path class="w"'+(n?' data-n="'+n+'"':'')+' d="'+d+'"/>'}
+function ct(id,x,y,t,b){return '<g data-n="'+t+'"><path class="pad" d="M'+(x-7)+' '+y+'H'+(x+7)+'"/></g><g id="'+id+'" class="ct"><g data-n="'+b+'"><g transform="translate('+x+','+(y+38)+')"><line class="blade" y2="-38"/></g></g></g>'}
+function tx(x,y,t,a){return '<text class="cap" x="'+x+'" y="'+y+'" style="text-anchor:'+(a||'middle')+'">'+t+'</text>'}
+function cp(x,y,t,c,w){w=w||50;return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="18" rx="4" fill="'+c+'"/><text class="t" x="'+(x+w/2)+'" y="'+(y+13)+'" style="font-size:10px;fill:#fff">'+t+'</text>'}
+var CSV1='<svg class="sim" id="svg" viewBox="0 0 340 430" role="img" aria-label="دائرة تشغيل وإيقاف محرك">'+
+wr('n0','M20 14H330M150 14V34M310 14V40')+'<text class="t" x="8" y="18">L</text>'+
+ct('c_mcb',150,34,'n0','n1')+wr('n1','M150 72V96')+ct('c_ol',150,96,'n1','n2')+wr('n2','M150 134V158')+ct('c_stop',150,158,'n2','n3')+
+wr('n3','M150 196V214M100 214H200M100 214V230M200 214V230')+
+ct('c_st',100,230,'n3','ns')+ct('c_k',200,230,'n3','nk')+wr('ns','M100 268V286')+wr('nk','M200 268V286')+
+wr('nj','M100 286H250M150 286V306M250 286V308')+
+'<rect id="coil" class="coil cg" x="130" y="306" width="40" height="30" rx="4"/><text class="t" x="150" y="326">K1</text>'+tx(180,316,'A1','start')+tx(180,333,'A2','start')+
+ct('c_t',310,40,'n0','nt2')+wr('nt2','M310 78V308')+
+'<circle id="lg" class="lp lpg" cx="250" cy="320" r="12"/><circle id="lr" class="lp lpr" cx="310" cy="320" r="12"/>'+
+wr('','M150 336V410M250 332V410M310 332V410M20 410H330')+'<text class="t" x="8" y="414">N</text>'+
+'<g id="mot"><circle class="mc" cx="50" cy="345" r="26"/><g class="rot" style="transform-origin:50px 345px"><path d="M50 345V325M50 345L67 355M50 345L33 355"/></g></g><path class="link" d="M130 321L78 338"/>'+
+tx(50,388,'محرك 3 فاز')+tx(250,356,'لمبة التشغيل')+tx(310,356,'لمبة العطل')+
+tx(168,58,'MCB','start')+tx(168,120,'95-96','start')+cp(166,167,'STOP','#b3262b')+cp(34,240,'START','#1f9d55')+tx(212,254,'K1 13-14','start')+tx(296,64,'97-98','end')+'</svg>';
+var CSV2='<svg class="sim" id="svg" viewBox="0 0 360 516" role="img" aria-label="دائرة عكس حركة محرك">'+
+wr('n0','M20 14H340M180 14V34')+'<text class="t" x="8" y="18">L</text>'+
+ct('c_mcb',180,34,'n0','n1')+wr('n1','M180 72V96')+ct('c_ol',180,96,'n1','n2')+wr('n2','M180 134V158')+ct('c_stop',180,158,'n2','n3')+
+wr('n3','M180 196V214M65 214H295M65 214V230M115 214V230M245 214V230M295 214V230')+
+ct('c_sr',65,230,'n3','nsr')+ct('c_k2',115,230,'n3','nkr')+ct('c_sf',245,230,'n3','nsf')+ct('c_k1',295,230,'n3','nkf')+
+wr('nsr','M65 268V286')+wr('nkr','M115 268V286')+wr('nsf','M245 268V286')+wr('nkf','M295 268V286')+
+wr('jr','M65 286H115M90 286V306')+wr('jf','M245 286H295M270 286V306')+
+ct('c_i1',90,306,'jr','nir')+ct('c_i2',270,306,'jf','nif')+wr('nir','M90 344V364')+wr('nif','M270 344V364')+
+'<rect id="coilR" class="coil cg" x="70" y="364" width="40" height="30" rx="4"/><text class="t" x="90" y="384">K2</text>'+
+'<rect id="coilF" class="coil cg" x="250" y="364" width="40" height="30" rx="4"/><text class="t" x="270" y="384">K1</text>'+
+tx(116,374,'A1','start')+tx(116,390,'A2','start')+tx(296,374,'A1','start')+tx(296,390,'A2','start')+
+wr('','M90 394V500M270 394V500M20 500H340')+'<text class="t" x="8" y="504">N</text>'+
+'<path class="link" d="M250 379L206 424M110 379L154 424"/>'+
+'<g id="mot"><circle class="mc" cx="180" cy="432" r="28"/><g class="rot" style="transform-origin:180px 432px"><path d="M180 432V411M180 432L198 442M180 432L162 442"/></g></g>'+
+'<text class="t ar" id="mcap" x="180" y="482">متوقف</text>'+
+tx(198,58,'MCB','start')+tx(198,120,'95-96','start')+cp(196,167,'STOP','#b3262b')+cp(184,240,'START FWD','#1f9d55',58)+cp(2,240,'START REV','#1f9d55',58)+
+tx(305,254,'K1 13-14','start')+tx(125,254,'K2 13-14','start')+tx(282,330,'K2 21-22','start')+tx(102,330,'K1 21-22','start')+'</svg>';
+function lv(n,v){var e=document.querySelectorAll('[data-n="'+n+'"]');for(var i=0;i<e.length;i++)e[i].classList.toggle('lv',!!v)}
+function cl(id,v){$(id).classList.toggle('c',!!v)}
+function tg(id,v){$(id).classList.toggle('on',!!v)}
+function msg(t,k){var m=$('msg');m.hidden=!t;m.textContent=t||'';m.className='msg '+(k||'')}
+function hold(id,key){var b=$(id);
+  function d(e){e.preventDefault();if(!CS[key]){CS[key]=1;calc()}}
+  function u(){if(CS[key]){CS[key]=0;calc()}}
+  b.onpointerdown=d;b.onpointerup=u;b.onpointerleave=u;b.onpointercancel=u;b.oncontextmenu=function(e){e.preventDefault()};
+  b.onkeydown=function(e){if((e.key===' '||e.key==='Enter')&&!e.repeat)d(e)};
+  b.onkeyup=function(e){if(e.key===' '||e.key==='Enter')u()};}
+function calc1(){
+  var c=CS,a=!c.trip&&!c.stop;
+  c.k1=a&&(c.start||c.k1)?1:0;
+  var k=c.k1;
+  lv('n0',1);lv('n1',1);lv('n2',!c.trip);lv('n3',a);lv('ns',a&&c.start);lv('nk',a&&k);lv('nj',k);lv('nt2',c.trip);
+  cl('c_mcb',1);cl('c_ol',!c.trip);cl('c_stop',!c.stop);cl('c_st',c.start);cl('c_k',k);cl('c_t',c.trip);
+  tg('coil',k);tg('lg',k);tg('lr',c.trip);$('mot').classList.toggle('run',!!k);
+  $('bT').textContent=c.trip?'إعادة ضبط (Reset)':'محاكاة عطل أوفرلود (Overload Trip)';
+  chips([['بوبينة K1 (A1-A2)',k?'مغذّاة':'مفصولة',k?'r':''],['نقطة التعويض 13-14',k?'مغلقة':'مفتوحة',k?'g':''],['المحرك',k?'يدور':'متوقف',k?'g':''],['الأوفرلود 95-96',c.trip?'مفتوحة (Trip)':'مغلقة',c.trip?'r':'g'],['لمبة العطل',c.trip?'مضيئة':'مطفأة',c.trip?'r':'']]);
+  var t;
+  if(c.trip)t=c.start?'الأوفرلود في حالة Trip: لا يقبل Start التشغيل إلا بعد الضغط على Reset.':'فتحت النقطة 95-96 فانفصلت K1 فورًا وأضاءت لمبة العطل الحمراء. اضغط Reset للعودة.';
+  else if(c.stop)t='زر Stop فتح المسار فانفصلت بوبينة K1 وتوقف المحرك.';
+  else if(k&&c.start)t='ضغطت Start: عملت K1 وأغلقت نقطة التعويض 13-14.';
+  else if(k)t='K1 مستمر في العمل عبر نقطة التعويض 13-14 رغم رفع يدك عن Start.';
+  else t='الدائرة جاهزة: التيار وصل حتى مدخل Start والنقطة 13. اضغط Start ثم ارفع يدك.';
+  msg(t,c.trip?'w':'');
+}
+function calc2(){
+  var c=CS,a=!c.trip&&!c.stop,o1=c.k1,o2=c.k2;
+  var n1=a&&(c.fwd||o1)&&!o2?1:0,n2=a&&(c.rev||o2)&&!o1?1:0;
+  if(n1&&n2)n2=0;
+  if(a&&c.rev&&o1)c.w='تم منع التشغيل بواسطة الإنترلوك الكهربي (K1: 21-22) لمنع حدوث قصر (Short Circuit) بين الفازات! اضغط Stop أولاً.';
+  else if(a&&c.fwd&&o2)c.w='تم منع التشغيل بواسطة الإنترلوك الكهربي (K2: 21-22) لمنع حدوث قصر (Short Circuit) بين الفازات! اضغط Stop أولاً.';
+  if(c.stop||c.trip)c.w='';
+  c.k1=n1;c.k2=n2;
+  var jf=a&&(c.fwd||n1),jr=a&&(c.rev||n2);
+  lv('n0',1);lv('n1',1);lv('n2',!c.trip);lv('n3',a);
+  lv('nsf',a&&c.fwd);lv('nkf',a&&n1);lv('jf',jf);lv('nif',jf&&!n2);
+  lv('nsr',a&&c.rev);lv('nkr',a&&n2);lv('jr',jr);lv('nir',jr&&!n1);
+  cl('c_mcb',1);cl('c_ol',!c.trip);cl('c_stop',!c.stop);cl('c_sf',c.fwd);cl('c_sr',c.rev);cl('c_k1',n1);cl('c_k2',n2);cl('c_i1',!n1);cl('c_i2',!n2);
+  tg('coilF',n1);tg('coilR',n2);
+  var m=$('mot');m.classList.toggle('run',!!(n1||n2));m.classList.toggle('rv',!!n2);
+  $('mcap').textContent=n1?'يدور مع عقارب الساعة ↻':n2?'يدور عكس عقارب الساعة ↺':'متوقف';
+  $('bT').textContent=c.trip?'إعادة ضبط (Reset)':'محاكاة عطل أوفرلود';
+  chips([['K1 (يمين FWD)',n1?'يعمل':'متوقف',n1?'g':''],['K2 (يسار REV)',n2?'يعمل':'متوقف',n2?'g':''],['K1 21-22 / K2 21-22',(n1?'K1 فتحت':n2?'K2 فتحت':'مغلقتان'),n1||n2?'r':'g'],['الأوفرلود 95-96',c.trip?'مفتوحة (Trip)':'مغلقة',c.trip?'r':'g']]);
+  var t='',k='';
+  if(c.w){t=c.w;k='w'}
+  else if(c.trip){t='الأوفرلود في حالة Trip: فصلت الدائرة بالكامل. اضغط Reset ثم شغّل من جديد.';k='w'}
+  else if(c.stop)t='زر Stop المشترك قطع المسار عن الفرعين فانفصل الكونتاكتور العامل.';
+  else if(n1)t='K1 يعمل: فتحت نقطته 21-22 في مسار K2، فلا يمكن تشغيل REV قبل Stop.';
+  else if(n2)t='K2 يعمل: فتحت نقطته 21-22 في مسار K1، والمحرك يدور بالاتجاه المعاكس.';
+  else t='الدائرة جاهزة: اضغط FWD أو REV، ثم جرّب الاتجاه المعاكس أثناء التشغيل.';
+  msg(t,k);
+}
+function infoC(p){var h='';
+  if(tab==='b'){h='<p class="desc">'+p.desc+'</p><h3 style="margin-top:18px">رموز الدائرة</h3>';p.key.forEach(function(k){h+='<div class="pin"><span class="code">'+k[0]+'</span><p>'+k[1]+'</p></div>'})}
+  else{p.faults.forEach(function(f){h+='<h3>'+f[0]+'</h3><p class="note'+(f[2]?' bad':'')+'">'+f[1]+'</p>'});if(sec==='c')h+='<p class="safe">افصل الكهرباء عن اللوحة قبل الفحص بالآفوميتر على وضع المقاومة أو البازر.</p>'}
+  return h}
+function buildC(p){
+  CS={start:0,stop:0,fwd:0,rev:0,trip:0,k1:0,k2:0,k3:0,tp:0,left:5,set:5,dn:0,t0:0,w:''};
+  $('stage').innerHTML=p.id==='start'?CSV1:p.id==='rev'?CSV2:CSV3;
+  if(p.id==='sd'){
+    $('ctl').innerHTML='<label class="sl">زمن التايمر<input id="sl3" type="range" min="3" max="10" step="1" value="5"><span id="sv3">5 ث</span></label><div class="row2"><button id="bS" type="button" class="grn">Start</button><button id="bP" type="button" class="red">Stop</button></div><button id="bT" type="button" class="ghost"></button><p class="hint">Start وStop لحظيان. الزمن يُضبط قبل التشغيل فقط.</p>';
+    hold('bS','start');hold('bP','stop');calc=calc3;
+    $('sl3').oninput=function(){CS.set=+this.value;CS.left=CS.set;$('sv3').textContent=CS.set+' ث';calc()};
+    CSI=setInterval(function(){if(CS.tp&&!CS.dn)calc()},100);
+  }else if(p.id==='start'){
+    $('ctl').innerHTML='<div class="row2"><button id="bS" type="button" class="grn">تشغيل Start</button><button id="bP" type="button" class="red">إيقاف Stop</button></div><button id="bT" type="button" class="ghost"></button><p class="hint">زرّا Start وStop لحظيان: اضغط باستمرار ثم ارفع يدك.</p>';
+    hold('bS','start');hold('bP','stop');calc=calc1;
+  }else{
+    $('ctl').innerHTML='<div class="row2"><button id="bF" type="button" class="grn">تشغيل يمين FWD</button><button id="bR" type="button" class="grn">تشغيل يسار REV</button></div><div class="row2"><button id="bP" type="button" class="red">إيقاف Stop</button><button id="bT" type="button" class="ghost"></button></div><p class="hint">الأزرار لحظية: جرّب الضغط على REV أثناء عمل FWD.</p>';
+    hold('bF','fwd');hold('bR','rev');hold('bP','stop');calc=calc2;
+  }
+  $('bT').onclick=function(){CS.trip=CS.trip?0:1;calc()};
+  calc();info();
+  Array.prototype.forEach.call($('picker').children,function(b,i){b.setAttribute('aria-pressed',i===cur)});
+}
+var CSI=0;
+C.push({id:'sd',name:'دائرة ستار - دلتا',en:'Star-Delta Starter',
+ desc:'تُستخدم لتقليل تيار البدء العالي (Starting Current) للمحركات الكبيرة (عادة من 7.5 حصان فأكثر) إلى الثلث تقريبًا، عن طريق توصيل ملفات المحرك نجمة (Star) في البداية ثم تحويلها لمثلث (Delta) بعد استقرار السرعة.',
+ key:[['K1 Main','الكونتاكتور الرئيسي، مع نقطة تعويضه 13-14.'],['T1 On-Delay','تايمر بالتوازي مع K1، له نقطة مغلقة 15-16 ونقطة مفتوحة 15-18.'],['K2 Star','يأخذ تغذيته عبر 15-16 ثم إنترلوك مغلق من الدلتا (K3: 21-22).'],['K3 Delta','يأخذ تغذيته عبر 15-18 ثم إنترلوك مغلق من الستار (K2: 21-22).']],
+ faults:[['قاعدة ضبط الأوفرلود','إذا رُكب الأوفرلود أسفل الكونتاكتور الرئيسي (K1) داخل الدلتا، يُضبط على (تيار المحرك المقنن × 0.58). أما إذا رُكب قبل التفرع على الخط الرئيسي، فيُضبط على (تيار المحرك المقنن × 1).'],['خطأ قاتل','نسيان الإنترلوك الكهربي والميكانيكي بين (K2 Star) و (K3 Delta) يؤدي لانفجار وقصر مباشر بين الفازات لحظة التحويل.',1]]});
+var CSV3='<svg class="sim" id="svg" viewBox="0 0 360 520" role="img" aria-label="دائرة ستار دلتا">'+
+wr('n0','M20 14H340M180 14V34')+'<text class="t" x="8" y="18">L</text>'+
+ct('c_mcb',180,34,'n0','n1')+wr('n1','M180 72V96')+ct('c_ol',180,96,'n1','n2')+wr('n2','M180 134V158')+ct('c_stop',180,158,'n2','n3')+
+wr('n3','M180 196V214M150 214H210M150 214V230M210 214V230')+
+ct('c_st',150,230,'n3','ns')+ct('c_k',210,230,'n3','nk')+wr('ns','M150 268V286')+wr('nk','M210 268V286')+
+wr('nj','M60 286H295M60 286V330M130 286V322M210 286V300M295 286V300')+
+'<rect id="cK1" class="coil cg" x="40" y="330" width="40" height="30" rx="4"/><text class="t" x="60" y="350">K1</text>'+
+'<rect id="cT1" class="coil cg" x="105" y="322" width="50" height="44" rx="4"/><text class="t" x="130" y="337" style="font-size:11px">T1</text><text class="dsp" id="disp" x="130" y="358">5.0</text>'+
+ct('c_t16',210,300,'nj','nt16')+wr('nt16','M210 338V352')+ct('c_i3',210,352,'nt16','ni3')+wr('ni3','M210 390V404')+
+'<rect id="cK2" class="coil cg" x="190" y="404" width="40" height="30" rx="4"/><text class="t" x="210" y="424">K2</text>'+
+ct('c_t18',295,300,'nj','nt18')+wr('nt18','M295 338V352')+ct('c_i2',295,352,'nt18','ni2')+wr('ni2','M295 390V404')+
+'<rect id="cK3" class="coil cg" x="275" y="404" width="40" height="30" rx="4"/><text class="t" x="295" y="424">K3</text>'+
+wr('','M60 360V500M130 366V500M210 434V500M295 434V500M20 500H340')+'<text class="t" x="8" y="504">N</text>'+
+'<g id="mot"><circle class="mc" cx="165" cy="455" r="22"/><g class="rot" style="transform-origin:165px 455px"><path d="M165 455V438M165 455L180 464M165 455L150 464"/></g></g>'+
+'<text class="t ar" id="mcap" x="165" y="492">متوقف</text>'+
+tx(198,58,'MCB','start')+tx(198,120,'95-96','start')+cp(196,167,'STOP','#b3262b')+cp(92,240,'START','#1f9d55')+tx(222,254,'K1 13-14','start')+
+tx(222,324,'T1 15-16','start')+tx(222,376,'K3 21-22','start')+tx(307,324,'T1 15-18','start')+tx(307,376,'K2 21-22','start')+
+tx(66,378,'رئيسي','start')+tx(236,424,'ستار','start')+tx(321,424,'دلتا','start')+'</svg>';
+function calc3(){
+  var c=CS,a=!c.trip&&!c.stop,J=a&&(c.start||c.k1)?1:0;
+  c.k1=J;
+  if(J){if(!c.tp){c.tp=1;c.t0=performance.now()}c.left=Math.max(0,c.set-(performance.now()-c.t0)/1000)}else{c.tp=0;c.left=c.set}
+  var dn=c.tp&&c.left<=0?1:0,k2=c.k2,k3=c.k3;
+  for(var i=0;i<3;i++){var n2=J&&!dn&&!k3?1:0,n3=J&&dn&&!k2?1:0;if(n2===k2&&n3===k3)break;k2=n2;k3=n3}
+  c.k2=k2;c.k3=k3;c.dn=dn;
+  lv('n0',1);lv('n1',1);lv('n2',!c.trip);lv('n3',a);lv('ns',a&&c.start);lv('nk',a&&J);lv('nj',J);
+  lv('nt16',J&&!dn);lv('ni3',J&&!dn&&!k3);lv('nt18',J&&dn);lv('ni2',J&&dn&&!k2);
+  cl('c_mcb',1);cl('c_ol',!c.trip);cl('c_stop',!c.stop);cl('c_st',c.start);cl('c_k',J);cl('c_t16',!dn);cl('c_t18',dn);cl('c_i3',!k3);cl('c_i2',!k2);
+  tg('cK1',J);tg('cT1',J);tg('cK2',k2);tg('cK3',k3);
+  var d=$('disp');d.textContent=(c.tp?c.left:c.set).toFixed(1);d.setAttribute('class','dsp'+(dn?' dn':c.tp?' on':''));
+  var m=$('mot');m.classList.toggle('run',!!(k2||k3));
+  $('mcap').textContent=k2?'ستار (Star)':k3?'دلتا (Delta)':'متوقف';
+  $('sl3').disabled=!!c.tp;
+  $('bT').textContent=c.trip?'إعادة ضبط (Reset)':'محاكاة Overload Trip';
+  chips([['K1 الرئيسي',J?'يعمل':'متوقف',J?'g':''],['التايمر T1',c.tp?(dn?'انتهى 0.0 ث':c.left.toFixed(1)+' ث'):'جاهز '+c.set+' ث',c.tp?(dn?'g':'r'):''],['K2 (ستار)',k2?'يعمل':'متوقف',k2?'g':''],['K3 (دلتا)',k3?'يعمل':'متوقف',k3?'g':''],['حالة المحرك',k2?'ستار (Star)':k3?'دلتا (Delta)':'متوقف',k2||k3?'g':''],['الأوفرلود 95-96',c.trip?'مفتوحة (Trip)':'مغلقة',c.trip?'r':'g']]);
+  var t='',kk='';
+  if(c.trip){t='Overload Trip: فصلت الدائرة بالكامل وعاد التايمر لوضعه الابتدائي. اضغط Reset.';kk='w'}
+  else if(c.stop)t='Stop: فصلت الدائرة بالكامل وعاد التايمر لوضعه الابتدائي.';
+  else if(k2)t='تشغيل ستار (Star - عزم بدء وتيار منخفض): K1 وK2 يعملان معًا والتايمر يعد تنازليًا.';
+  else if(k3)t='تشغيل دلتا (Delta - القدرة الكاملة): فتحت 15-16 فانفصل K2 فورًا، وأغلقت 15-18 فعمل K3 مع استمرار K1.';
+  else t='الدائرة جاهزة. اختر زمن التايمر ثم اضغط Start.';
+  msg(t,kk);
+}
+/* ---------- Calculators ---------- */
+IC.motor='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 12V6M12 12l5 3M12 12l-5 3"/></svg>';
+IC.cable='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5"/></svg>';
+var K=[
+{id:'motor',name:'اختيار مكونات المحرك',en:'Motor Sizing Calculator',
+ desc:'أدخل قدرة المحرك وطريقة البدء لتحصل على التيار المقنن وسعة القاطع والكونتاكتور ومدى ضبط الأوفرلود بقيم قياسية.',
+ key:[['In (3 فاز)','القدرة ÷ (√3 × 380 × 0.85 × 0.90)'],['In (1 فاز)','القدرة ÷ (220 × 0.85 × 0.90)'],['الافتراضات','معامل القدرة 0.85، الكفاءة 0.90، و1 حصان = 0.746 كيلووات.']],
+ faults:[['القاطع المغناطيسي الحراري','قاعدة مبسطة: ≥ 2 × In للبدء المباشر و≥ 1.5 × In لستار-دلتا، ثم أقرب قيمة قياسية أعلى. راجع جداول الشركة المصنعة.'],['الكونتاكتور (AC-3)','السعة ≥ In للبدء المباشر. في ستار-دلتا: الرئيسي والدلتا 0.58 × In والستار 0.33 × In.'],['ضبط الأوفرلود','البدء المباشر: ضبط عند In. ستار-دلتا: 0.58 × In إن رُكب داخل الدلتا، وIn إن رُكب قبل التفرع.'],['تنبيه','الأرقام للتقدير السريع. اعتمد دائمًا على لوحة بيانات المحرك (Nameplate) والكود المحلي.',1]]},
+{id:'cable',name:'مقطع السلك المناسب',en:'Cable Size Calculator',
+ desc:'أدخل التيار ونوع الكابل وطريقة التركيب لتعرف أصغر مقطع قياسي يتحمل التيار وأقصى تيار له.',
+ key:[['الأساس','كابل PVC حتى 70°م، ثلاثة موصلات محمّلة، حرارة محيطة 30°م.'],['مواسير / لوحة','تركيب داخل مواسير أو لوحة مغلقة (تبريد أقل).'],['هواء طلق','تركيب مفتوح أو على حامل (تبريد أفضل).']],
+ faults:[['قيم تقريبية','الجداول مبسطة دون معاملات التصحيح (الحرارة، تجميع الكابلات).'],['هبوط الجهد','في المسافات الطويلة قد تحتاج مقطعًا أكبر حتى لو كان التيار مقبولًا.'],['الألومنيوم','لا يُستخدم عادة بمقطع أقل من 2.5mm²، وتحتاج وصلاته لعناية خاصة.',1]]}
+];
+var STD_B=[6,10,16,20,25,32,40,50,63,80,100,125,160,200,250,315,400,500,630,800],
+STD_K=[9,12,18,25,32,40,50,65,80,95,115,150,185,225,265,330,400,500,630],
+OLR=[[0.63,1],[1,1.6],[1.6,2.5],[2.5,4],[4,6],[5.5,8],[7,10],[9,13],[12,18],[17,25],[23,32],[30,40],[37,50],[48,65],[55,70],[63,80],[80,104]],
+CU={conduit:[[1.5,13.5],[2.5,18],[4,24],[6,31],[10,42],[16,56],[25,73],[35,89],[50,108]],air:[[1.5,15.5],[2.5,21],[4,28],[6,36],[10,50],[16,68],[25,89],[35,110],[50,134]]},
+AL={conduit:[[2.5,14],[4,18.5],[6,24],[10,32],[16,43],[25,57],[35,70],[50,84]],air:[[2.5,16.5],[4,22],[6,28],[10,39],[16,53],[25,70],[35,86],[50,104]]};
+function nxt(a,v){for(var i=0;i<a.length;i++)if(a[i]>=v-1e-9)return a[i];return null}
+function rng(v){for(var i=0;i<OLR.length;i++)if(OLR[i][0]<=v&&v<=OLR[i][1])return OLR[i][0]+' – '+OLR[i][1]+' A';return 'خارج المدى المعتاد'}
+function fx(v){return v>=100?String(Math.round(v)):v.toFixed(1)}
+function sa(v){return v==null?'أكبر من القياسي':v+' A'}
+function rc(l,v,s,h,w){return '<div class="rc'+(h?' hi':'')+(w?' wide':'')+'"><small>'+l+'</small><b>'+v+'</b><small>'+s+'</small></div>'}
+function runM(){
+  var x=+$('kp').value,hp=$('ku').value==='hp',ph=$('kv').value==='3',sd=$('km').value==='sd',h='';
+  if(!(x>0)){$('kr').innerHTML='<p class="msg w" style="grid-column:1/-1">أدخل قدرة صحيحة أكبر من صفر.</p>';return}
+  var kw=hp?x*0.746:x,I=ph?kw*1000/(1.7320508*380*0.85*0.9):kw*1000/(220*0.85*0.9);
+  if(sd&&!ph){sd=false;h+='<p class="msg w" style="grid-column:1/-1">ستار-دلتا لا يناسب محرك 1 فاز، لذلك حُسبت الأرقام للبدء المباشر DOL.</p>'}
+  h+=rc('التيار المقنن In',fx(I)+' A','القدرة '+kw.toFixed(2)+' kW · cosφ 0.85 · η 0.90',1);
+  h+=rc('القاطع MCB / MCCB',sa(nxt(STD_B,I*(sd?1.5:2))),'≥ '+(sd?'1.5':'2')+' × In = '+fx(I*(sd?1.5:2))+' A');
+  if(sd){
+    h+=rc('الكونتاكتور الرئيسي / الدلتا',sa(nxt(STD_K,0.58*I)),'0.58 × In = '+fx(0.58*I)+' A (AC-3)',0);
+    h+=rc('كونتاكتور الستار',sa(nxt(STD_K,0.33*I)),'0.33 × In = '+fx(0.33*I)+' A (AC-3)',0);
+    h+='<div class="rc wide hi"><small>ضبط الأوفرلود</small><div class="ln"><span>داخل الدلتا (أسفل K1): 0.58 × In</span><b>'+fx(0.58*I)+' A</b></div><small>المدى المناسب: '+rng(0.58*I)+'</small><div class="ln"><span>قبل التفرع على الخط الرئيسي: 1 × In</span><b>'+fx(I)+' A</b></div><small>المدى المناسب: '+rng(I)+'</small></div>';
+  }else{
+    h+=rc('الكونتاكتور الرئيسي (AC-3)',sa(nxt(STD_K,I)),'≥ In = '+fx(I)+' A');
+    h+=rc('ضبط الأوفرلود (DOL)',fx(I)+' A','المدى المناسب: '+rng(I),1);
+  }
+  $('kr').innerHTML=h;
+}
+function runC(){
+  var i=+$('ci').value,t=$('cy').value==='cu'?CU:AL,tb=t[$('cm').value],h='';
+  if(!(i>0)){$('cr').innerHTML='<p class="msg w" style="grid-column:1/-1">أدخل تيارًا صحيحًا أكبر من صفر.</p>';return}
+  var r=null;for(var j=0;j<tb.length;j++)if(tb[j][1]>=i){r=tb[j];break}
+  if(!r){$('cr').innerHTML='<p class="msg w" style="grid-column:1/-1">التيار أكبر من أقصى مقطع في الجدول (50mm²). استخدم مقطعًا أكبر أو كابلات على التوازي.</p>';return}
+  h=rc('المقطع المناسب',r[0]+' mm²','أصغر مقطع قياسي يتحمل التيار',1)+rc('أقصى تيار للسلك',r[1]+' A','تحميل السلك '+Math.round(i/r[1]*100)+'%');
+  h+='<p class="hint" style="grid-column:1/-1">قيم تقريبية (PVC 70°م، 30°م محيطة، 3 موصلات). تحقق من هبوط الجهد والكود المحلي.</p>';
+  $('cr').innerHTML=h;
+}
+function buildK(p){
+  var o=function(v,t){return '<option value="'+v+'">'+t+'</option>'};
+  $('stage').innerHTML=p.id==='motor'?
+   '<div class="calc"><div class="f2"><div class="f"><label for="kp">قدرة المحرك</label><input id="kp" type="number" inputmode="decimal" min="0" step="any" value="10"></div><div class="f"><label for="ku">الوحدة</label><select id="ku">'+o('hp','حصان (HP)')+o('kw','كيلووات (kW)')+'</select></div></div><div class="f2"><div class="f"><label for="kv">نوع الجهد</label><select id="kv">'+o('3','3 فاز 380V')+o('1','1 فاز 220V')+'</select></div><div class="f"><label for="km">طريقة البدء</label><select id="km">'+o('dol','مباشر (DOL)')+o('sd','ستار-دلتا (Star-Delta)')+'</select></div></div><div class="res" id="kr" aria-live="polite"></div></div>':
+   '<div class="calc"><div class="f"><label for="ci">قيمة التيار (A)</label><input id="ci" type="number" inputmode="decimal" min="0" step="any" value="25"></div><div class="f2"><div class="f"><label for="cy">نوع الكابل</label><select id="cy">'+o('cu','نحاس (Copper)')+o('al','ألومنيوم (Aluminum)')+'</select></div><div class="f"><label for="cm">طريقة التركيب</label><select id="cm">'+o('conduit','داخل مواسير / لوحة مغلقة')+o('air','في الهواء الطلق')+'</select></div></div><div class="res" id="cr" aria-live="polite"></div></div>';
+  $('ctl').innerHTML='';chips([]);msg('');
+  var run=p.id==='motor'?runM:runC;
+  Array.prototype.forEach.call($('stage').querySelectorAll('input,select'),function(e){e.oninput=run;e.onchange=run});
+  run();info();
+  Array.prototype.forEach.call($('picker').children,function(b,i){b.setAttribute('aria-pressed',i===cur)});
+}
+/* ---------- Inverter / Symbols / Sandbox ---------- */
+var V=[{id:'vw',name:'توصيلات الباور والكنترول',en:'Wiring Diagram'},{id:'vp',name:'أهم البارامترات',en:'Essential Parameters'},{id:'vf',name:'رموز الأعطال وحلولها',en:'Fault Codes'}],
+Y=[{id:'sym',name:'قاموس الرموز الكهربائية',en:'Electrical Symbols'}],
+B=[{id:'sb',name:'مختبر محاكاة وتجميع الدوائر',en:'Circuit Sandbox Builder'}],
+VS={fwd:0,rev:0,pot:50},YF='الكل';
+IC.vw='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="10" rx="2"/><path d="M8 13v4M12 13v8M16 13v4"/></svg>';
+IC.vp='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="7" cy="17" r="2" fill="currentColor"/></svg>';
+IC.vf='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>';
+function clr(){$('ctl').innerHTML='';chips([]);msg('')}
+function mark(){Array.prototype.forEach.call($('picker').children,function(b,i){b.setAttribute('aria-pressed',i===cur)})}
+/* --- inverter wiring --- */
+var VP='<svg class="sim" viewBox="0 0 340 330" role="img" aria-label="دائرة الباور للإنفيرتر"><g style="--c:var(--accent)"><path class="w" d="M100 24V90M170 24V90M240 24V90M100 212V244L152 282M170 212V274M240 212V244L188 282"/></g>'+
+'<rect class="vb" x="50" y="90" width="240" height="122" rx="8"/>'+
+tx(100,14,'R/L1')+tx(170,14,'S/L2')+tx(240,14,'T/L3')+'<text class="t" x="170" y="156">VFD</text>'+tx(170,174,'إنفيرتر')+
+'<circle class="tm" cx="100" cy="90" r="5"/><circle class="tm" cx="170" cy="90" r="5"/><circle class="tm" cx="240" cy="90" r="5"/>'+
+'<circle class="tm" cx="100" cy="212" r="5"/><circle class="tm" cx="170" cy="212" r="5"/><circle class="tm" cx="240" cy="212" r="5"/>'+
+'<text class="t" x="100" y="200">U</text><text class="t" x="170" y="200">V</text><text class="t" x="240" y="200">W</text>'+
+'<text class="t" x="100" y="112">R</text><text class="t" x="170" y="112">S</text><text class="t" x="240" y="112">T</text>'+
+'<circle class="mc" cx="170" cy="300" r="26"/><text class="t" x="170" y="300" style="font-size:15px">M</text><text class="t" x="170" y="314" style="font-size:10px">3~</text>'+
+'<path d="M282 244H298M282 252H298M290 230V244M290 252V268" stroke="var(--grey)" stroke-width="3" fill="none"/><path d="M276 232L304 264M304 232L276 264" stroke="var(--red)" stroke-width="3.5"/>'+
+'<text class="t" x="290" y="290" style="fill:var(--red);font-size:11px">ممنوع</text><text class="t" x="290" y="304" style="fill:var(--red);font-size:11px">مكثفات</text>'+
+'<path d="M28 238L52 262M52 238L28 262" stroke="var(--grey)" stroke-width="3"/><circle cx="40" cy="250" r="19" stroke="var(--red)" stroke-width="3" fill="none"/><path d="M27 263L53 237" stroke="var(--red)" stroke-width="3"/>'+
+'<text class="t" x="40" y="290" style="fill:var(--red);font-size:11px">ممنوع</text><text class="t" x="40" y="304" style="fill:var(--red);font-size:11px">عكس فازات</text></svg>';
+function vsw(id,y,l){return '<g class="sw" id="'+id+'" tabindex="0" role="button" aria-label="'+l+'"><rect x="30" y="'+(y-16)+'" width="100" height="32" fill="transparent"/><path class="w" d="M36 '+y+'H62M108 '+y+'H130"/><path class="pad" d="M108 '+(y-6)+'V'+(y+6)+'"/><g transform="translate(62,'+y+')"><line class="blade" x2="46" y2="0"/></g><text class="cap" x="85" y="'+(y-12)+'">'+l+'</text></g>'}
+var VC='<svg class="sim" viewBox="0 0 340 372" role="img" aria-label="أطراف التحكم"><rect class="vb" x="130" y="18" width="80" height="344" rx="8"/>';
+['+10V','AI1 / VI','GND / ACM','DI1','DI2','COM / DCM','TA','TB','TC'].forEach(function(n,i){var y=40+38*i;VC+='<text class="t" x="170" y="'+(y+4)+'" style="font-size:11px">'+n+'</text><circle class="tm" cx="'+(i<6?130:210)+'" cy="'+y+'" r="5"/>'});
+VC+='<path class="w" style="--c:var(--grey)" d="M130 40H60V52M60 102V116H130"/><path class="w" style="--c:var(--grey)" d="M60 52L68 57L52 65L68 73L52 81L68 89L52 97L60 102"/><path class="w" id="wp" style="--c:var(--accent)" d="M68 78H130"/><path id="wa" fill="var(--accent)" d="M68 78L78 74V82Z"/>'+
+'<path class="w" id="cw" style="--c:var(--grey)" d="M36 154V230H130"/>'+vsw('s1',154,'FWD')+vsw('s2',192,'REV')+
+tx(70,30,'مقاومة السرعة')+tx(70,136,'أوامر التشغيل')+tx(275,248,'ريلاي الأعطال')+
+tx(222,272,'NO','start')+tx(244,272,'عطل','start')+tx(222,310,'NC','start')+tx(244,310,'سليم','start')+tx(222,348,'COM','start')+
+'</svg>';
+function vupd(){
+  var s=VS,run=!!(s.fwd^s.rev),f=s.pot/2,wy=100-s.pot*0.44;
+  $('s1').classList.toggle('c',!!s.fwd);$('s2').classList.toggle('c',!!s.rev);
+  $('cw').style.setProperty('--c',(s.fwd||s.rev)?'var(--green)':'var(--grey)');
+  $('wp').setAttribute('d','M68 '+wy+'H100V78H130');$('wa').setAttribute('d','M68 '+wy+'L78 '+(wy-4)+'V'+(wy+4)+'Z');
+  $('pv').textContent=(s.pot/10).toFixed(1)+' V';
+  var cmd=s.fwd&&s.rev?'FWD + REV معًا (إيقاف)':s.fwd?'تشغيل يمين FWD':s.rev?'تشغيل يسار REV':'إيقاف';
+  chips([['أمر التشغيل (DI1 / DI2)',cmd,run?'g':(s.fwd&&s.rev?'r':'')],['إشارة السرعة AI1',(s.pot/10).toFixed(1)+' V',''],['تردد الخرج',(run?f.toFixed(1):'0.0')+' Hz',run?'g':'']]);
+  msg(run?(s.fwd?'DI1 متصل بالمشترك COM: يدور المحرك يمين (FWD)':'DI2 متصل بالمشترك COM: يدور المحرك يسار (REV)')+' بتردد '+f.toFixed(1)+' Hz حسب جهد البكرة.':s.fwd&&s.rev?'إغلاق FWD وREV معًا يُعتبر أمرًا متعارضًا، ولا يدور المحرك.':'وصّل DI1 أو DI2 بالمشترك COM بالنقر على المفتاح في الرسم.','');
+}
+var VPR=[
+['الفولت المقنن للمحرك','قيمة الجهد من لوحة المحرك (مثل 380V)','UnS','01.02 *','—','9905'],
+['الأمبير المقنن','تيار المحرك من اللوحة، وعليه تعتمد حماية الحمل الزائد','nCr','07.00 *','H33','9906'],
+['التردد المقنن','50Hz أو 60Hz','FrS','01.01','F22','9907'],
+['السرعة المقننة (RPM)','سرعة المحرك من اللوحة (مثل 1450)','nSP','—','H31 (الأقطاب) *','9908'],
+['مصدر أمر التشغيل','Keypad من لوحة الإنفيرتر، أو Terminals من الأطراف الخارجية','tCC / Cd1','02.01','drv','1001'],
+['مصدر التحكم في السرعة','Keypad بالأسهم، أو بكرة Potentiometer، أو إشارة 0-10V / 4-20mA','Fr1','02.00','Frq','1103'],
+['زمن التسارع','بالثواني، من الصفر إلى أقصى تردد','ACC','01.09','ACC','2202'],
+['زمن التباطؤ','بالثواني، من أقصى تردد إلى الصفر','dEC','01.10','dEC','2203'],
+['أقصى تردد (Max)','أعلى تردد يسمح به الإنفيرتر','HSP','01.00','F21','2008'],
+['أقل تردد (Min)','أقل تردد أثناء التشغيل','LSP','—','F26 *','2007']];
+var VF=[
+{c:'OC',n:'Over Current',m:'زيادة تيار',why:['قصر في المحرك أو الكابل','حمل ميكانيكي ثقيل','زمن تسارع قصير جدًا'],fix:['افصل كابلات المحرك عن الإنفيرتر وأعد التشغيل: إن اختفى العطل فالمشكلة في المحرك أو الكابل','افحص عزل المحرك والكابل بالميجر','زد زمن التسارع (Acceleration Time)','افحص الحمل الميكانيكي والمحامل']},
+{c:'OV',n:'Over Voltage',m:'ارتفاع جهد الـ DC Bus',why:['زمن تباطؤ سريع جدًا لحمل ذي قصور ذاتي عالٍ'],fix:['زد زمن التباطؤ (Deceleration Time)','ركّب مقاومة فرملة (Braking Resistor) مع وحدة الفرملة','تأكد من جهد الشبكة']},
+{c:'OL',n:'Over Load',m:'حمل زائد مستمر',why:['تيار المحرك أعلى من القيمة المضبوطة في البارامترات'],fix:['راجع الأمبير المقنن المضبوط وقارنه بلوحة المحرك','قِس تيار المحرك الفعلي أثناء التشغيل','قلّل الحمل أو افحص الاحتكاك والمحامل']},
+{c:'OH',n:'Over Heat',m:'ارتفاع حرارة الإنفيرتر',why:['تلف مروحة التبريد','انسداد فتحات التهوية باللوحة'],fix:['نظّف الفتحات والفلاتر','افحص دوران المروحة وبدّلها عند التلف','حسّن تهوية اللوحة وقلّل الحرارة المحيطة']}];
+function li(a){return '<ul>'+a.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'}
+function vfShow(i){var f=VF[i];Array.prototype.forEach.call($('fl').children,function(b,j){b.setAttribute('aria-pressed',j===i)});
+  $('fd').innerHTML='<h3><span class="ltr">'+f.c+' · '+f.n+'</span> — '+f.m+'</h3><h3>الأسباب المحتملة</h3>'+li(f.why)+'<h3>الحل</h3>'+li(f.fix)}
+function buildV(p){
+  clr();
+  if(p.id==='vw'){
+    $('stage').innerHTML='<div class="calc"><h4>1) دائرة الباور (دخل 3 فاز 380V)</h4>'+VP+'<p class="wrn">⚠ ممنوع توصيل مكثفات تحسين معامل القدرة على الخرج، وممنوع عكس الفازات من الخرج.</p><h4>2) أطراف التحكم</h4>'+VC+'<p class="hint">COM أو DCM هو المشترك. قد تُسمى أطراف ريلاي الأعطال RA / RB / RC حسب الماركة.</p></div>';
+    $('ctl').innerHTML='<label class="sl">البكرة<input id="pt" type="range" min="0" max="100" value="'+VS.pot+'"><span id="pv"></span></label><p class="hint">انقر على المفتاحين FWD وREV في الرسم. افتراض العرض: 0–10V تعني 0–50Hz.</p>';
+    $('pt').oninput=function(){VS.pot=+this.value;vupd()};
+    [['s1','fwd'],['s2','rev']].forEach(function(a){var e=$(a[0]);e.onclick=function(){VS[a[1]]=VS[a[1]]?0:1;vupd()};e.onkeydown=function(k){if(k.key==='Enter'||k.key===' '){k.preventDefault();e.onclick()}}});
+    vupd();
+  }else if(p.id==='vp'){
+    var h='<div class="calc"><p class="hint">أمثلة لرموز البارامترات في موديلات محددة. الرموز تختلف بين الموديلات حتى في نفس الشركة، فارجع لدليل جهازك.</p><div class="tw"><table style="min-width:560px"><thead><tr><th>الإعداد</th><th>ماذا تضبط</th><th>Schneider<br>ATV312</th><th>Delta<br>VFD-E</th><th>LS<br>iG5A</th><th>ABB<br>ACS355</th></tr></thead><tbody>';
+    VPR.forEach(function(r){h+='<tr><td style="direction:rtl;text-align:start;white-space:normal;font-weight:800">'+r[0]+'</td><td style="direction:rtl;text-align:start;font-weight:400">'+r[1]+'</td>'+[2,3,4,5].map(function(i){return '<td style="font-weight:700">'+r[i]+'</td>'}).join('')+'</tr>'});
+    $('stage').innerHTML=h+'</tbody></table></div><p class="hint">* أقرب إعداد مطابق. — يعني لا يوجد إعداد مباشر أو يختلف حسب الموديل. ابدأ دائمًا ببيانات لوحة المحرك قبل أي إعداد آخر.</p></div>';
+  }else{
+    $('stage').innerHTML='<div class="calc"><div class="fl" id="fl">'+VF.map(function(f,i){return '<button type="button" data-i="'+i+'">'+f.c+'</button>'}).join('')+'</div><div class="fb" id="fd"></div><p class="hint">قد يظهر العطل باسم قريب حسب الماركة (مثل OC1 أو OCF).</p></div>';
+    Array.prototype.forEach.call($('fl').children,function(b,i){b.onclick=function(){vfShow(i)}});vfShow(0);
+  }
+  mark();
+}
+/* --- symbols dictionary --- */
+var SY=[
+['القاطع المغناطيسي الحراري','MCB','Q','حماية','<path d="M40 6V26M40 56V74M40 56L28 28"/><path d="M22 22l10 10M32 22L22 32"/><rect x="52" y="34" width="14" height="10"/><path stroke-dasharray="3 3" d="M34 39H52"/>'],
+['الفيوز','Fuse','F','حماية','<path d="M40 6V74"/><rect x="33" y="24" width="14" height="32"/>'],
+['الأوفرلود الحراري','Thermal Overload','F / OL','حماية','<path d="M40 6V22M40 58V74"/><rect x="26" y="22" width="28" height="36"/><path d="M31 40L36 32L44 48L49 40"/>'],
+['بوبينة الكونتاكتور','Contactor Coil','K','تحكم','<path d="M40 6V28M40 52V74"/><rect x="24" y="28" width="32" height="24"/><text x="52" y="20">A1</text><text x="52" y="68">A2</text>'],
+['نقطة مفتوحة','NO Contact','K','تحكم','<path d="M40 6V26M40 74V54M40 54L26 28"/><text x="56" y="20">13</text><text x="56" y="68">14</text>'],
+['نقطة مغلقة','NC Contact','K','تحكم','<path d="M40 6V28H26M40 74V54M40 54L26 28"/><text x="56" y="20">21</text><text x="56" y="68">22</text>'],
+['نقطة تايمر تأخير تشغيل (NO)','On-Delay Timer NO','KT','تحكم','<path d="M40 6V26M40 74V54M40 54L26 28"/><path d="M23 43A8 8 0 0 1 39 43"/><text x="56" y="20">15</text><text x="56" y="68">18</text>'],
+['نقطة تايمر تأخير تشغيل (NC)','On-Delay Timer NC','KT','تحكم','<path d="M40 6V28H26M40 74V54M40 54L26 28"/><path d="M23 43A8 8 0 0 1 39 43"/><text x="56" y="20">15</text><text x="56" y="68">16</text>'],
+['مفتاح ضاغط تشغيل','Push Button NO','S','مفاتيح','<path d="M40 6V26M40 74V54M40 54L26 28"/><path stroke-dasharray="3 3" d="M33 41H14"/><path d="M14 33V49"/>'],
+['مفتاح ضاغط إيقاف','Push Button NC','S','مفاتيح','<path d="M40 6V28H26M40 74V54M40 54L26 28"/><path stroke-dasharray="3 3" d="M33 41H14"/><path d="M14 33V49"/>'],
+['مفتاح طوارئ','Emergency Stop (Mushroom)','S / E-Stop','مفاتيح','<path d="M40 6V28H26M40 74V54M40 54L26 28"/><path stroke-dasharray="3 3" d="M33 41H20"/><circle cx="14" cy="41" r="9" fill="#b3262b" stroke="none"/>'],
+['مفتاح نهاية شوط','Limit Switch','SQ','مفاتيح','<path d="M40 6V26M40 74V54M40 54L26 28"/><path stroke-dasharray="3 3" d="M33 41H18"/><path d="M18 41L12 56"/><circle cx="11" cy="60" r="4"/>'],
+['حساس تقاربي','Proximity Sensor','B / BQ','مفاتيح','<path d="M40 6V22M40 58V74M40 22L58 40L40 58L22 40Z"/><path d="M12 30V50M12 40H22M32 40H48"/>'],
+['لمبة بيان','Pilot Lamp','H','أحمال','<path d="M40 6V24M40 56V74"/><circle cx="40" cy="40" r="16"/><path d="M29 29L51 51M51 29L29 51"/>'],
+['سرينة إنذار','Buzzer','HA','أحمال','<path d="M24 52A16 16 0 0 1 56 52Z"/><path d="M32 52V74M48 52V74"/>'],
+['محرك ثلاثي الأوجه','3-Phase Motor','M','أحمال','<circle cx="40" cy="46" r="22"/><path d="M30 6V27M40 6V24M50 6V27"/><text x="40" y="50" style="font-size:15px;font-weight:700;fill:var(--ink)">M</text><text x="40" y="63" style="font-size:10px;fill:var(--ink)">3~</text>']];
+function yr(){var q=($('ys').value||'').trim().toLowerCase(),h='';
+  SY.forEach(function(x){if(YF!=='الكل'&&x[3]!==YF)return;if(q&&(x[0]+' '+x[1]+' '+x[2]).toLowerCase().indexOf(q)<0)return;
+    h+='<div class="sc"><svg viewBox="0 0 80 80" class="sy" aria-hidden="true">'+x[4]+'</svg><b>'+x[0]+'</b><small>'+x[1]+'</small><span class="cd">'+x[2]+'</span></div>'});
+  $('yg').innerHTML=h||'<p class="hint" style="grid-column:1/-1">لا توجد نتائج مطابقة.</p>'}
+function buildY(p){
+  clr();YF='الكل';
+  $('stage').innerHTML='<div class="calc"><input id="ys" type="search" placeholder="ابحث بالاسم أو الرمز (مثل K أو motor)" aria-label="بحث"><div class="fl" id="yf">'+['الكل','حماية','تحكم','مفاتيح','أحمال'].map(function(c){return '<button type="button" aria-pressed="'+(c==='الكل')+'">'+c+'</button>'}).join('')+'</div><div class="sg" id="yg"></div></div>';
+  $('ys').oninput=yr;
+  Array.prototype.forEach.call($('yf').children,function(b){b.onclick=function(){YF=b.textContent;Array.prototype.forEach.call($('yf').children,function(x){x.setAttribute('aria-pressed',x===b)});yr()}});
+  yr();mark();
+}
+/* --- circuit sandbox --- */
+var BX={comps:[],wires:[],run:0,sel:null,n:0,drag:null,res:null};
+var T2={'1':[50,0],'2':[50,70]},TK={A1:[25,0],'13':[75,0],A2:[25,70],'14':[75,70]},TL={X1:[50,0],X2:[50,70]};
+var BT={src:{t:{L:[30,70],N:[70,70]}},start:{t:T2},stop:{t:T2},k1:{t:TK},k2:{t:TK},lg:{t:TL},lr:{t:TL}};
+var SLOT=[[125,10],[125,110],[10,210],[125,210],[240,210],[10,110],[240,110],[10,10],[240,10],[10,310],[125,310],[240,310],[10,410],[125,410],[240,410]];
+function bMk(id,type,x,y){return {id:id,type:type,x:x,y:y,pressed:0,on:0,lit:0}}
+function bAdd(type){
+  var C=BX.comps;if(C.length>=15)return;
+  if((type==='src'||type==='k1'||type==='k2')&&C.some(function(c){return c.type===type}))return;
+  var s=null;for(var i=0;i<SLOT.length&&!s;i++){var o=SLOT[i];if(!C.some(function(c){return Math.abs(c.x-o[0])<30&&Math.abs(c.y-o[1])<30}))s=o}
+  if(!s)return;C.push(bMk(type+(++BX.n),type,s[0],s[1]));
+}
+function bTerm(id){var a=id.split('.'),c=BX.comps.filter(function(c){return c.id===a[0]})[0];if(!c)return null;var t=BT[c.type].t[a[1]];return [c.x+t[0],c.y+t[1],t[1]===0?-1:1]}
+function bSolve(C,W){
+  C.forEach(function(c){c.lit=0});
+  var src=C.filter(function(c){return c.type==='src'})[0];
+  if(!src)return {err:'أضف مصدر الجهد (L/N) أولاً.'};
+  var out=null,p,f=function(a){while(p[a]!==undefined)a=p[a];return a},u=function(a,b){a=f(a);b=f(b);if(a!==b)p[a]=b};
+  for(var it=0;it<12;it++){
+    p={};
+    W.forEach(function(w){u(w[0],w[1])});
+    C.forEach(function(c){var i=c.id;
+      if(c.type==='start'&&c.pressed)u(i+'.1',i+'.2');
+      if(c.type==='stop'&&!c.pressed)u(i+'.1',i+'.2');
+      if((c.type==='k1'||c.type==='k2')&&c.on)u(i+'.13',i+'.14')});
+    var L=f(src.id+'.L'),N=f(src.id+'.N');
+    if(L===N)return {short:1,f:f,L:L,N:N};
+    var ch=false;
+    C.forEach(function(c){var a,b;
+      if(c.type==='k1'||c.type==='k2'){a=c.id+'.A1';b=c.id+'.A2'}else if(c.type==='lg'||c.type==='lr'){a=c.id+'.X1';b=c.id+'.X2'}else return;
+      var e=(f(a)===L&&f(b)===N)||(f(a)===N&&f(b)===L);
+      if(c.type[0]==='k'){if(!!c.on!==e){c.on=e?1:0;ch=true}}else c.lit=e?1:0});
+    out={f:f,L:L,N:N};if(!ch)break;
+  }
+  return out;
+}
+function bWire(a,b){var A=bTerm(a),B=bTerm(b);return 'M'+A[0]+' '+A[1]+'C'+A[0]+' '+(A[1]+A[2]*40)+' '+B[0]+' '+(B[1]+B[2]*40)+' '+B[0]+' '+B[1]}
+function bDraw(){
+  var C=BX.comps,r=BX.res,h='<defs><pattern id="gr" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#2a3d52"/></pattern></defs><rect width="360" height="500" fill="url(#gr)"/>';
+  C.forEach(function(c){
+    var on=c.on||false,b='';
+    if(c.type==='src')b='<text class="t" x="50" y="30">مصدر جهد</text><text class="cap" x="50" y="44">L / N</text>';
+    else if(c.type==='start'||c.type==='stop'){var st=c.type==='start';b='<rect x="28" y="24" width="44" height="24" rx="6" fill="'+(st?(c.pressed?'#0f6b38':'#1f9d55'):(c.pressed?'#7a1a1f':'#b3262b'))+'"/><text class="t" x="50" y="40" style="fill:#fff;font-size:10px">'+(st?'START':'STOP')+'</text>'}
+    else if(c.type==='k1'||c.type==='k2')b='<text class="t" x="50" y="34" style="font-size:16px">'+c.type.toUpperCase()+'</text><text class="cap" x="50" y="48" style="'+(on?'fill:var(--red)!important':'')+'">'+(on?'ON':'OFF')+'</text>';
+    else b='<circle cx="50" cy="36" r="13" fill="'+(c.lit?(c.type==='lg'?'var(--green)':'var(--red)'):'#26323f')+'" stroke="var(--grey)" stroke-width="2"'+(c.lit?' style="filter:drop-shadow(0 0 8px '+(c.type==='lg'?'var(--green)':'var(--red)')+')"':'')+'/>';
+    h+='<g data-c="'+c.id+'" transform="translate('+c.x+','+c.y+')" style="cursor:'+(BX.run?'pointer':'move')+'"><rect class="bx'+(on?' on':'')+'" width="100" height="70" rx="8"/>'+b+'</g>';
+  });
+  BX.wires.forEach(function(w,i){var d=bWire(w[0],w[1]),col='#7b8da0';
+    if(BX.run&&r&&r.short)col='var(--red)';else if(BX.run&&r&&r.f){var n=r.f(w[0]);col=n===r.L?'var(--green)':n===r.N?'var(--accent)':'#7b8da0'}
+    h+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linecap="round"/>'+(BX.run?'':'<path data-w="'+i+'" d="'+d+'" fill="none" stroke="transparent" stroke-width="14" style="cursor:pointer"/>')});
+  C.forEach(function(c){Object.keys(BT[c.type].t).forEach(function(k){var t=BT[c.type].t[k],x=c.x+t[0],y=c.y+t[1],id=c.id+'.'+k;
+    h+='<circle data-t="'+id+'" class="tm" cx="'+x+'" cy="'+y+'" r="6" style="cursor:pointer"/>'+(BX.sel===id?'<circle cx="'+x+'" cy="'+y+'" r="10" fill="none" stroke="var(--accent)" stroke-width="2.5"/>':'')+'<text class="cap" x="'+x+'" y="'+(t[1]===0?y+17:y-9)+'" style="font-size:10px">'+k+'</text>'})});
+  if(!BX.run)C.forEach(function(c){h+='<g data-d="'+c.id+'" style="cursor:pointer"><circle class="dl" cx="'+(c.x+94)+'" cy="'+(c.y+6)+'" r="8"/><text class="t" x="'+(c.x+94)+'" y="'+(c.y+10)+'" style="font-size:12px">×</text></g>'});
+  $('cv').innerHTML=h;
+}
+function bInfo(){
+  var r=BX.res,C=BX.comps;
+  if(!BX.run){msg('وضع التحرير: انقر نقطة ثم نقطة أخرى لتوصيل سلك، وانقر السلك لحذفه، واسحب المكوّن لتحريكه.','');chips([['الوضع','تحرير',''],['المكونات',String(C.length),''],['الأسلاك',String(BX.wires.length),'']]);return}
+  if(r.err){msg(r.err,'w');chips([['الوضع','تشغيل','g']]);return}
+  if(r.short){msg('تحذير: قصر كهربائي (Short Circuit)! راجع توصيلاتك','e');chips([['الحالة','قصر كهربائي','r']]);return}
+  var ch=[['الوضع','تشغيل','g']],any=0;
+  C.forEach(function(c){if(c.type==='k1'||c.type==='k2'){ch.push([c.type.toUpperCase(),c.on?'يعمل':'متوقف',c.on?'r':''])}else if(c.type==='lg'||c.type==='lr'){ch.push([c.type==='lg'?'اللمبة الخضراء':'اللمبة الحمراء',c.lit?'مضيئة':'مطفأة',c.lit?'g':''])}else return;if(c.on||c.lit)any=1});
+  chips(ch);msg(any?'الدائرة تعمل: المسار الأخضر متصل بالمصدر L والأزرق بالمصدر N.':'اضغط باستمرار على زر Start أو Stop داخل الساحة لاختبار دائرتك.','');
+}
+function bUpd(){BX.res=BX.run?bSolve(BX.comps,BX.wires):null;bDraw();bInfo()}
+function bPt(e){var s=$('cv'),q=s.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(s.getScreenCTM().inverse())}
+function bGet(id){return BX.comps.filter(function(c){return c.id===id})[0]}
+function bEx(){
+  BX.comps=[bMk('src','src',125,10),bMk('stop','stop',125,110),bMk('start','start',10,210),bMk('k1','k1',125,210),bMk('lg','lg',240,210)];
+  BX.wires=[['src.L','stop.1'],['stop.2','start.1'],['stop.2','k1.13'],['start.2','k1.14'],['k1.14','k1.A1'],['k1.A2','src.N'],['k1.A1','lg.X1'],['lg.X2','src.N']];
+  BX.n=10;BX.sel=null;
+}
+function bMode(run){
+  BX.run=run;BX.sel=null;BX.comps.forEach(function(c){c.pressed=0;c.on=0;c.lit=0});
+  $('bRun').textContent=run?'إيقاف المحاكاة (تحرير)':'تشغيل المحاكاة (Run Simulation)';
+  $('bRun').className=run?'red':'grn';
+  Array.prototype.forEach.call($('ctl').querySelectorAll('[data-add],#bClr,#bEx'),function(b){b.disabled=!!run});
+  bUpd();
+}
+function buildB(p){
+  clr();BX.drag=null;
+  $('stage').innerHTML='<svg class="cv" id="cv" viewBox="0 0 360 500" role="img" aria-label="ساحة العمل"></svg>';
+  $('ctl').innerHTML='<div class="tbx">'+[['src','مصدر جهد L/N'],['start','زر Start NO'],['stop','زر Stop NC'],['k1','كونتاكتور K1'],['k2','كونتاكتور K2'],['lg','لمبة خضراء'],['lr','لمبة حمراء']].map(function(a){return '<button type="button" data-add="'+a[0]+'">+ '+a[1]+'</button>'}).join('')+'</div><div class="sbar"><button type="button" id="bRun" class="grn"></button><button type="button" id="bClr" class="ghost">مسح اللوحة (Clear)</button><button type="button" id="bEx" class="ghost">تحميل مثال جاهز</button></div><p class="hint">في وضع التشغيل: اضغط باستمرار على زر Start أو Stop داخل الساحة.</p>';
+  Array.prototype.forEach.call($('ctl').querySelectorAll('[data-add]'),function(b){b.onclick=function(){bAdd(b.getAttribute('data-add'));bUpd()}});
+  $('bClr').onclick=function(){BX.comps=[];BX.wires=[];BX.sel=null;bUpd()};
+  $('bEx').onclick=function(){bEx();bUpd()};
+  $('bRun').onclick=function(){bMode(BX.run?0:1)};
+  var cv=$('cv');
+  cv.addEventListener('pointerdown',function(e){
+    var T=function(a){var n=e.target.closest?e.target.closest('['+a+']'):null;return n?n.getAttribute(a):null},t=T('data-t'),d=T('data-d'),w=T('data-w'),c=T('data-c');
+    if(BX.run){var o=c&&bGet(c);if(o&&(o.type==='start'||o.type==='stop')){o.pressed=1;try{cv.setPointerCapture(e.pointerId)}catch(x){}bUpd()}return}
+    e.preventDefault();
+    if(t){if(!BX.sel)BX.sel=t;else if(BX.sel===t)BX.sel=null;else{var a=BX.sel;if(!BX.wires.some(function(x){return (x[0]===a&&x[1]===t)||(x[0]===t&&x[1]===a)}))BX.wires.push([a,t]);BX.sel=null}bUpd()}
+    else if(d){BX.comps=BX.comps.filter(function(x){return x.id!==d});BX.wires=BX.wires.filter(function(x){return x[0].split('.')[0]!==d&&x[1].split('.')[0]!==d});BX.sel=null;bUpd()}
+    else if(w!==null){BX.wires.splice(+w,1);bUpd()}
+    else if(c){var o2=bGet(c),q=bPt(e);BX.drag={c:o2,dx:q.x-o2.x,dy:q.y-o2.y};try{cv.setPointerCapture(e.pointerId)}catch(x){}}
+  });
+  cv.addEventListener('pointermove',function(e){if(!BX.drag)return;var q=bPt(e),c=BX.drag.c;c.x=Math.max(0,Math.min(260,q.x-BX.drag.dx));c.y=Math.max(0,Math.min(430,q.y-BX.drag.dy));bDraw()});
+  var up=function(){BX.drag=null;if(BX.run&&BX.comps.some(function(c){return c.pressed})){BX.comps.forEach(function(c){c.pressed=0});bUpd()}};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  if(!BX.comps.length)bEx();
+  bMode(0);mark();
+}
+function mkPick(){var a=LS(),pk=$('picker');pk.innerHTML='';pk.style.gridTemplateColumns='repeat('+a.length+',1fr)';pk.style.display=a.length>1?'':'none';
+  a.forEach(function(p,i){var b=document.createElement('button');b.type='button';b.className='pick';b.innerHTML=IC[p.id]+'<b>'+p.name+'</b>';b.onclick=function(){cur=i;build()};pk.appendChild(b)});
+  Array.prototype.forEach.call(document.querySelectorAll('#secs button'),function(b){b.setAttribute('aria-pressed',b.getAttribute('data-s')===sec)})}
+Array.prototype.forEach.call(document.querySelectorAll('#secs button'),function(b){b.onclick=function(){sec=b.getAttribute('data-s');cur=0;tab='b';mkPick();build()}});
+mkPick();build();
+})();
+</script>
+</body>
+</html>
